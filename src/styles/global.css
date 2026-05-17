@@ -1440,3 +1440,76 @@ select:focus {
     font-size: 1.65rem;
   }
 }
+
+.trend-summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.trend-summary-metrics div {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.trend-summary-metrics span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.trend-summary-metrics strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trend-area-fill {
+  fill: var(--camel);
+  opacity: 0.13;
+}
+
+.trend-single-line {
+  stroke: var(--camel-dark);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 8px 12px rgba(63, 38, 13, 0.18));
+}
+
+.trend-single-dot {
+  fill: var(--surface);
+  stroke: var(--camel-dark);
+  stroke-width: 3;
+}
+
+.trend-point-value {
+  fill: var(--text);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .trend-summary-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .trend-summary-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .trend-point-value {
+    display: none;
+  }
+}

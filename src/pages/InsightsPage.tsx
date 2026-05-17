@@ -74,58 +74,65 @@ function CategoryTrendChart({
   const topCategories = getTopCategories(monthlyTransactions);
   const dates = getTrendDates(mode);
 
-  const series = topCategories.map((categoryItem, categoryIndex) => {
-    const points = dates.map((date) => {
-      const amount = transactions
-        .filter((transaction) => {
-          const txDate = new Date(transaction.date);
+  const dailyTotals = dates.map((date) => {
+    const amount = transactions
+      .filter((transaction) => {
+        const txDate = new Date(transaction.date);
 
-          return (
-            transaction.type === 'expense' &&
-            transaction.category === categoryItem.category &&
-            sameDay(txDate, date)
-          );
-        })
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
-
-      return {
-        date,
-        amount
-      };
-    });
+        return (
+          transaction.type === 'expense' &&
+          sameDay(txDate, date)
+        );
+      })
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
 
     return {
-      ...categoryItem,
-      color: LINE_COLORS[categoryIndex],
-      points
+      date,
+      amount
     };
   });
 
-  const allAmounts = series.flatMap((item) => item.points.map((point) => point.amount));
-  const maxValue = Math.max(...allAmounts, 1);
+  const amounts = dailyTotals.map((item) => item.amount);
+  const maxValue = Math.max(...amounts, 1);
+  const totalPeriodExpense = amounts.reduce((sum, amount) => sum + amount, 0);
+  const averageExpense = totalPeriodExpense / Math.max(dailyTotals.length, 1);
 
-  const width = 720;
+  const latest = dailyTotals[dailyTotals.length - 1]?.amount || 0;
+  const previous = dailyTotals[dailyTotals.length - 2]?.amount || 0;
+  const diff = latest - previous;
+
+  const width = 760;
   const height = 340;
-  const paddingLeft = 72;
-  const paddingRight = 28;
-  const paddingTop = 28;
-  const paddingBottom = 44;
+  const paddingLeft = 76;
+  const paddingRight = 34;
+  const paddingTop = 30;
+  const paddingBottom = 46;
 
   const plotWidth = width - paddingLeft - paddingRight;
   const plotHeight = height - paddingTop - paddingBottom;
 
   const getX = (index: number) => {
-    if (dates.length <= 1) return paddingLeft;
-    return paddingLeft + (index / (dates.length - 1)) * plotWidth;
+    if (dailyTotals.length <= 1) return paddingLeft;
+    return paddingLeft + (index / (dailyTotals.length - 1)) * plotWidth;
   };
 
   const getY = (amount: number) => {
     return paddingTop + ((maxValue - amount) / maxValue) * plotHeight;
   };
 
+  const linePoints = dailyTotals
+    .map((item, index) => `${getX(index)},${getY(item.amount)}`)
+    .join(' ');
+
+  const areaPoints = `
+    ${paddingLeft},${height - paddingBottom}
+    ${linePoints}
+    ${width - paddingRight},${height - paddingBottom}
+  `;
+
   const yTicks = [maxValue, maxValue / 2, 0];
 
-  if (topCategories.length === 0) {
+  if (transactions.filter((transaction) => transaction.type === 'expense').length === 0) {
     return (
       <section className="trend-panel">
         <EmptyState
@@ -143,30 +150,39 @@ function CategoryTrendChart({
         <aside className="trend-top-list">
           <div className="trend-top-title">
             <p className="eyebrow">Top 3</p>
-            <h3>Kategori terbesar</h3>
+            <h3>Spending</h3>
           </div>
 
           <div className="trend-category-list">
-            {topCategories.map((item, index) => (
-              <div className="trend-category-item" key={item.category}>
-                <span
-                  className="trend-category-dot"
-                  style={{ background: LINE_COLORS[index] }}
-                />
-                <div>
-                  <strong>{getCategoryLabel(item.category)}</strong>
-                  <p>{formatMoney(item.amount, privacy)}</p>
+            {topCategories.length === 0 ? (
+              <p className="muted-text">Belum ada kategori expense bulan ini.</p>
+            ) : (
+              topCategories.map((item, index) => (
+                <div className="trend-category-item" key={item.category}>
+                  <span
+                    className="trend-category-dot"
+                    style={{ background: LINE_COLORS[index] }}
+                  />
+
+                  <div>
+                    <strong>{getCategoryLabel(item.category)}</strong>
+                    <p>{formatMoney(item.amount, privacy)}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </aside>
 
         <div className="trend-chart-card">
           <div className="trend-chart-header">
             <div>
-              <p className="eyebrow">Expense trend</p>
-              <h3>{mode === 'weekly' ? '7 hari terakhir' : 'Bulan ini'}</h3>
+              <p className="eyebrow">Daily expense trend</p>
+              <h3>
+                {mode === 'weekly'
+                  ? 'Pengeluaran 7 hari'
+                  : 'Pengeluaran bulan ini'}
+              </h3>
             </div>
 
             <div className="trend-toggle">
@@ -177,6 +193,7 @@ function CategoryTrendChart({
               >
                 Weekly
               </button>
+
               <button
                 type="button"
                 className={mode === 'monthly' ? 'active' : ''}
@@ -187,11 +204,36 @@ function CategoryTrendChart({
             </div>
           </div>
 
+          <div className="trend-summary-metrics">
+            <div>
+              <span>Total</span>
+              <strong>{formatMoney(totalPeriodExpense, privacy)}</strong>
+            </div>
+
+            <div>
+              <span>Rata-rata</span>
+              <strong>{formatMoney(averageExpense, privacy)}</strong>
+            </div>
+
+            <div>
+              <span>Hari ini</span>
+              <strong>{formatMoney(latest, privacy)}</strong>
+            </div>
+
+            <div>
+              <span>Vs kemarin</span>
+              <strong className={diff > 0 ? 'amount-negative' : diff < 0 ? 'amount-positive' : 'amount-neutral'}>
+                {diff > 0 ? '+' : diff < 0 ? '-' : ''}
+                {formatMoney(Math.abs(diff), privacy)}
+              </strong>
+            </div>
+          </div>
+
           <svg
             className="handmade-line-chart"
             viewBox={`0 0 ${width} ${height}`}
             role="img"
-            aria-label="Top category expense trend chart"
+            aria-label="Daily total expense trend chart"
           >
             {yTicks.map((tick) => {
               const y = getY(tick);
@@ -205,6 +247,7 @@ function CategoryTrendChart({
                     y2={y}
                     className="trend-grid-line"
                   />
+
                   <text
                     x={paddingLeft - 12}
                     y={y + 5}
@@ -224,6 +267,7 @@ function CategoryTrendChart({
               y2={height - paddingBottom}
               className="trend-axis-line"
             />
+
             <line
               x1={paddingLeft}
               y1={height - paddingBottom}
@@ -232,17 +276,17 @@ function CategoryTrendChart({
               className="trend-axis-line"
             />
 
-            {dates.map((date, index) => {
+            {dailyTotals.map((item, index) => {
               const shouldShow =
                 mode === 'weekly' ||
                 index === 0 ||
-                index === dates.length - 1 ||
+                index === dailyTotals.length - 1 ||
                 (index + 1) % 5 === 0;
 
               if (!shouldShow) return null;
 
               return (
-                <g key={date.toISOString()}>
+                <g key={item.date.toISOString()}>
                   <line
                     x1={getX(index)}
                     y1={height - paddingBottom}
@@ -250,6 +294,7 @@ function CategoryTrendChart({
                     y2={height - paddingBottom + 7}
                     className="trend-axis-tick"
                   />
+
                   <text
                     x={getX(index)}
                     y={height - paddingBottom + 26}
@@ -257,41 +302,46 @@ function CategoryTrendChart({
                     className="trend-axis-label"
                   >
                     {mode === 'weekly'
-                      ? date.toLocaleDateString('id-ID', { weekday: 'short' })
-                      : date.getDate()}
+                      ? item.date.toLocaleDateString('id-ID', { weekday: 'short' })
+                      : item.date.getDate()}
                   </text>
                 </g>
               );
             })}
 
-            {series.map((line) => {
-              const points = line.points
-                .map((point, index) => `${getX(index)},${getY(point.amount)}`)
-                .join(' ');
+            <polygon
+              points={areaPoints}
+              className="trend-area-fill"
+            />
+
+            <polyline
+              points={linePoints}
+              fill="none"
+              className="trend-single-line"
+            />
+
+            {dailyTotals.map((item, index) => {
+              if (item.amount <= 0) return null;
 
               return (
-                <g key={line.category}>
-                  <polyline
-                    points={points}
-                    fill="none"
-                    stroke={line.color}
-                    className="trend-line"
+                <g key={`${item.date.toISOString()}-${item.amount}`}>
+                  <circle
+                    cx={getX(index)}
+                    cy={getY(item.amount)}
+                    r={mode === 'weekly' ? 5 : 3.8}
+                    className="trend-single-dot"
                   />
 
-                  {line.points.map((point, index) => {
-                    if (point.amount <= 0) return null;
-
-                    return (
-                      <circle
-                        key={`${line.category}-${index}`}
-                        cx={getX(index)}
-                        cy={getY(point.amount)}
-                        r="4.5"
-                        fill={line.color}
-                        className="trend-dot"
-                      />
-                    );
-                  })}
+                  {mode === 'weekly' && (
+                    <text
+                      x={getX(index)}
+                      y={getY(item.amount) - 12}
+                      textAnchor="middle"
+                      className="trend-point-value"
+                    >
+                      {privacy ? '•••' : formatMoney(item.amount, false)}
+                    </text>
+                  )}
                 </g>
               );
             })}
@@ -301,6 +351,7 @@ function CategoryTrendChart({
             <span>
               Max: {formatMoney(maxValue, privacy)}
             </span>
+
             <span>
               {mode === 'weekly'
                 ? `${shortDayLabel(dates[0])} - ${shortDayLabel(dates[dates.length - 1])}`
