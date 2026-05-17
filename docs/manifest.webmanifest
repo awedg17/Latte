@@ -1,0 +1,16 @@
+{
+  "name": "Camel Finance",
+  "short_name": "Camel",
+  "description": "Finance tracker simpel untuk transaksi, akun, budget, dan insight.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f0e4",
+  "theme_color": "#c58a3b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
