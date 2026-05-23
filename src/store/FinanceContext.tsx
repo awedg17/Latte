@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer } from 'react
 import type { ReactNode } from 'react';
 import type { Account, AppState, Budget, BudgetPeriod, NewTransactionInput, Settings, Transaction } from '../types/finance';
 import { defaultState, loadState, saveState } from '../utils/storage';
-import { accountHasTransactions, applyTransaction, getAllocatedBudgetTotal, reverseTransaction } from '../utils/finance';
+import { ADJUSTMENT_CATEGORY, accountHasTransactions, applyTransaction, getAllocatedBudgetTotal, reverseTransaction } from '../utils/finance';
 import { formatMoney } from '../utils/currency';
 import { generateId } from '../utils/id';
 
@@ -53,13 +53,50 @@ function financeReducer(state: AppState, action: FinanceAction): AppState {
     }
 
     case 'UPDATE_ACCOUNT': {
+      const currentAccount = state.accounts.find(
+        (account) => account.id === action.payload.accountId
+      );
+
+      if (!currentAccount) return state;
+
+      const nextBalance = action.payload.balance;
+      const balanceDelta = nextBalance - currentAccount.balance;
+
+      const accounts = state.accounts.map((account) =>
+        account.id === action.payload.accountId
+          ? {
+              ...account,
+              name: action.payload.name,
+              balance: nextBalance
+            }
+          : account
+      );
+
+      if (balanceDelta === 0) {
+        return {
+          ...state,
+          accounts
+        };
+      }
+
+      const adjustmentTransaction: Transaction = {
+        id: generateId('tx'),
+        type: balanceDelta > 0 ? 'income' : 'expense',
+        amount: Math.abs(balanceDelta),
+        category: ADJUSTMENT_CATEGORY,
+        accountId: action.payload.accountId,
+        date: new Date().toISOString(),
+        note:
+          balanceDelta > 0
+            ? 'Penyesuaian saldo akun bertambah'
+            : 'Penyesuaian saldo akun berkurang',
+        createdAt: new Date().toISOString()
+      };
+
       return {
         ...state,
-        accounts: state.accounts.map((account) =>
-          account.id === action.payload.accountId
-            ? { ...account, name: action.payload.name, balance: action.payload.balance }
-            : account
-        )
+        accounts,
+        transactions: [adjustmentTransaction, ...state.transactions]
       };
     }
 

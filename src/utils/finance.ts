@@ -12,13 +12,13 @@ export function getMonthlyTransactions(transactions: Transaction[]): Transaction
 
 export function getTotalIncome(transactions: Transaction[]): number {
   return transactions
-    .filter((transaction) => transaction.type === 'income')
+    .filter((transaction) => transaction.type === 'income' && !isAdjustmentTransaction(transaction))
     .reduce((sum, transaction) => sum + transaction.amount, 0);
 }
 
 export function getTotalExpense(transactions: Transaction[]): number {
   return transactions
-    .filter((transaction) => transaction.type === 'expense')
+    .filter((transaction) => transaction.type === 'expense' && !isAdjustmentTransaction(transaction))
     .reduce((sum, transaction) => sum + transaction.amount, 0);
 }
 
@@ -39,8 +39,13 @@ export function getBudgetStatuses(state: AppState): BudgetStatus[] {
 
   return state.budgets.map((budget) => {
     const spent = periodTransactions
-      .filter((transaction) => transaction.type === 'expense' && transaction.category === budget.category)
-      .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .filter(
+      (transaction) =>
+        transaction.type === 'expense' &&
+        transaction.category === budget.category &&
+        !isAdjustmentTransaction(transaction)
+    )
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
 
     const percent = budget.limit > 0 ? Math.round((spent / budget.limit) * 100) : 0;
 
@@ -132,4 +137,10 @@ export function accountHasTransactions(state: AppState, accountId: string): bool
       transaction.fromAccountId === accountId ||
       transaction.toAccountId === accountId
   );
+}
+
+export const ADJUSTMENT_CATEGORY = 'Penyesuaian';
+
+export function isAdjustmentTransaction(transaction: Transaction): boolean {
+  return transaction.category === ADJUSTMENT_CATEGORY;
 }
