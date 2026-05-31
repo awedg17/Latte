@@ -2,20 +2,20 @@
   "name": "Latte",
   "short_name": "Latte",
   "description": "A calm finance tracker for accounts, transactions, budgets, and money insights.",
-  "start_url": "/Camel/",
-  "scope": "/Camel/",
+  "start_url": "/Latte/",
+  "scope": "/Latte/",
   "display": "standalone",
   "background_color": "#f7f0e4",
   "theme_color": "#c58a3b",
   "icons": [
     {
-      "src": "/Camel/latte-favicon.png?v=30",
+      "src": "/Latte/latte-favicon.png?v=30",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Camel/latte-favicon.png?v=30",
+      "src": "/Latte/latte-favicon.png?v=30",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
