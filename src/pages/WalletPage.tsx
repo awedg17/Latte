@@ -33,8 +33,13 @@ export function WalletPage({ onToast, onAddTransaction }: WalletPageProps) {
 
   function handleDeleteAccount(accountId: string) {
     const result = deleteAccount(accountId);
-    if (!result.ok) onToast(result.message || 'Akun gagal dihapus.', 'error');
-    else onToast('Akun berhasil dihapus.', 'info');
+
+    if (!result.ok) {
+      onToast(result.message || 'Failed to delete account.', 'error');
+      return;
+    }
+
+    onToast('Account deleted.', 'info');
   }
 
   return (
@@ -42,23 +47,26 @@ export function WalletPage({ onToast, onAddTransaction }: WalletPageProps) {
       <section className="panel wallet-summary">
         <p className="eyebrow">Wallet</p>
         <h1>{formatMoney(getTotalBalance(state.accounts), privacy)}</h1>
-        <p className="muted-text">Semua akun dan aktivitas uang kamu ada di sini.</p>
+        <p className="muted-text">All your accounts and money activity are here.</p>
+
         <div className="quick-actions">
-          <button className="primary-button" type="button" onClick={() => setAccountModalOpen(true)}>+ Akun</button>
-          <button className="secondary-button" type="button" onClick={onAddTransaction}>+ Transaksi</button>
+          <button className="primary-button" type="button" onClick={() => setAccountModalOpen(true)}>+ Account</button>
+          <button className="secondary-button" type="button" onClick={onAddTransaction}>+ Transaction</button>
         </div>
       </section>
 
       <section className="panel">
         <div className="section-header">
           <div>
-            <p className="eyebrow">Akun</p>
-            <h2>Tempat uang</h2>
+            <p className="eyebrow">Accounts</p>
+            <h2>Money places</h2>
           </div>
-          <button className="text-button" type="button" onClick={() => setAccountModalOpen(true)}>Tambah</button>
+
+          <button className="text-button" type="button" onClick={() => setAccountModalOpen(true)}>Add</button>
         </div>
+
         {state.accounts.length === 0 ? (
-          <EmptyState icon="▣" title="Belum ada akun" description="Tambah BCA, GoPay, dompet, atau akun lain." />
+          <EmptyState icon="▣" title="No accounts yet" description="Add BCA, GoPay, cash, or any other account." />
         ) : (
           <div className="account-list compact-list">
             {state.accounts.map((account) => (
@@ -77,12 +85,13 @@ export function WalletPage({ onToast, onAddTransaction }: WalletPageProps) {
       <section className="panel wide-panel">
         <div className="section-header">
           <div>
-            <p className="eyebrow">Transaksi</p>
-            <h2>Riwayat uang</h2>
+            <p className="eyebrow">Transactions</p>
+            <h2>Money history</h2>
           </div>
         </div>
+
         {state.transactions.length === 0 ? (
-          <EmptyState icon="≡" title="Belum ada transaksi" description="Catat income, expense, atau transfer dari tombol Add." />
+          <EmptyState icon="≡" title="No transactions yet" description="Record income, expense, or transfer from the Add button." />
         ) : (
           <div className="transaction-list">
             {state.transactions.map((transaction) => (
@@ -94,7 +103,7 @@ export function WalletPage({ onToast, onAddTransaction }: WalletPageProps) {
                 onEdit={setEditingTransaction}
                 onDelete={(id) => {
                   deleteTransaction(id);
-                  onToast('Transaksi dihapus.', 'info');
+                  onToast('Transaction deleted.', 'info');
                 }}
               />
             ))}
@@ -103,6 +112,7 @@ export function WalletPage({ onToast, onAddTransaction }: WalletPageProps) {
       </section>
 
       <AccountModal open={accountModalOpen} account={editingAccount} onClose={closeAccountModal} onDone={onToast} />
+
       <TransactionModal
         open={Boolean(editingTransaction)}
         transaction={editingTransaction}

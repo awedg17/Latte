@@ -52,15 +52,15 @@ export function parseAmount(input: string): number {
   let value = input.trim().toLowerCase().replace(/\s/g, '').replace(/^rp/, '');
   let multiplier = 1;
 
-  if (value.endsWith('jt') || value.endsWith('juta')) {
+  if (value.endsWith('M') || value.endsWith('Million')) {
     multiplier = 1_000_000;
-    value = value.replace(/juta|jt$/, '');
-  } else if (value.endsWith('k') || value.endsWith('rb') || value.endsWith('ribu')) {
+    value = value.replace(/Million|M$/, '');
+  } else if (value.endsWith('k') ) {
     multiplier = 1_000;
-    value = value.replace(/ribu|rb|k$/, '');
+    value = value.replace(/k$/, '');
   }
 
-  // Camel input convention: comma = thousands, dot = decimal.
+  // Latte input convention: comma = thousands, dot = decimal.
   value = value.replace(/,/g, '');
 
   const parsed = Number.parseFloat(value);

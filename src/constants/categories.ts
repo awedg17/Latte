@@ -12,142 +12,142 @@ export interface CategoryGroup {
 export const EXPENSE_CATEGORY_GROUPS: CategoryGroup[] = [
   {
     id: 'food',
-    label: 'Makanan',
+    label: 'Food',
     items: [
-      { id: 'Makan Pokok', label: 'Makan Pokok' },
-      { id: 'Jajan', label: 'Jajan' },
-      { id: 'Kopi', label: 'Kopi' },
+      { id: 'Makan Pokok', label: 'Main Meals' },
+      { id: 'Jajan', label: 'Snacks' },
+      { id: 'Kopi', label: 'Coffee' },
       { id: 'Delivery', label: 'Delivery' },
       { id: 'Groceries', label: 'Groceries' },
-      { id: 'Cemilan', label: 'Cemilan' }
+      { id: 'Cemilan', label: 'Treats' }
     ]
   },
   {
     id: 'transport',
-    label: 'Transportasi',
+    label: 'Transport',
     items: [
-      { id: 'Bensin', label: 'Bensin' },
-      { id: 'Parkir', label: 'Parkir' },
-      { id: 'Ojol', label: 'Ojol' },
-      { id: 'Bus & Kereta', label: 'Bus & Kereta' },
-      { id: 'Tol', label: 'Tol' },
-      { id: 'Servis Kendaraan', label: 'Servis Kendaraan' }
+      { id: 'Bensin', label: 'Fuel' },
+      { id: 'Parkir', label: 'Parking' },
+      { id: 'Ojol', label: 'Ride-hailing' },
+      { id: 'Bus & Kereta', label: 'Bus & Train' },
+      { id: 'Tol', label: 'Toll' },
+      { id: 'Servis Kendaraan', label: 'Vehicle Service' }
     ]
   },
   {
     id: 'home',
-    label: 'Rumah',
+    label: 'Home',
     items: [
-      { id: 'Kos / Sewa', label: 'Kos / Sewa' },
-      { id: 'Listrik', label: 'Listrik' },
-      { id: 'Air', label: 'Air' },
-      { id: 'Internet Rumah', label: 'Internet Rumah' },
-      { id: 'Perabot', label: 'Perabot' },
-      { id: 'Maintenance Rumah', label: 'Maintenance Rumah' }
+      { id: 'Kos / Sewa', label: 'Rent' },
+      { id: 'Listrik', label: 'Electricity' },
+      { id: 'Air', label: 'Water' },
+      { id: 'Internet Rumah', label: 'Home Internet' },
+      { id: 'Perabot', label: 'Furniture' },
+      { id: 'Maintenance Rumah', label: 'Home Maintenance' }
     ]
   },
   {
     id: 'bills',
-    label: 'Tagihan',
+    label: 'Bills',
     items: [
-      { id: 'Pulsa & Data', label: 'Pulsa & Data' },
+      { id: 'Pulsa & Data', label: 'Mobile Data' },
       { id: 'Subscription', label: 'Subscription' },
-      { id: 'Cicilan', label: 'Cicilan' },
-      { id: 'Pajak', label: 'Pajak' },
-      { id: 'Admin Bank', label: 'Admin Bank' },
-      { id: 'Asuransi', label: 'Asuransi' }
+      { id: 'Cicilan', label: 'Installment' },
+      { id: 'Pajak', label: 'Tax' },
+      { id: 'Admin Bank', label: 'Bank Fee' },
+      { id: 'Asuransi', label: 'Insurance' }
     ]
   },
   {
     id: 'fun',
-    label: 'Hiburan',
+    label: 'Fun',
     items: [
-      { id: 'Nonton', label: 'Nonton' },
-      { id: 'Game', label: 'Game' },
-      { id: 'Musik', label: 'Musik' },
-      { id: 'Nongkrong', label: 'Nongkrong' },
+      { id: 'Nonton', label: 'Movies' },
+      { id: 'Game', label: 'Games' },
+      { id: 'Musik', label: 'Music' },
+      { id: 'Nongkrong', label: 'Hangout' },
       { id: 'Date', label: 'Date' },
       { id: 'Event', label: 'Event' }
     ]
   },
   {
     id: 'shopping',
-    label: 'Belanja',
+    label: 'Shopping',
     items: [
-      { id: 'Pakaian', label: 'Pakaian' },
+      { id: 'Pakaian', label: 'Clothes' },
       { id: 'Skincare', label: 'Skincare' },
       { id: 'Gadget', label: 'Gadget' },
       { id: 'Online Shopping', label: 'Online Shopping' },
-      { id: 'Barang Rumah', label: 'Barang Rumah' },
-      { id: 'Hadiah Barang', label: 'Hadiah Barang' }
+      { id: 'Barang Rumah', label: 'Home Goods' },
+      { id: 'Hadiah Barang', label: 'Gifts' }
     ]
   },
   {
     id: 'health',
-    label: 'Kesehatan',
+    label: 'Health',
     items: [
-      { id: 'Obat', label: 'Obat' },
-      { id: 'Dokter', label: 'Dokter' },
-      { id: 'Rumah Sakit', label: 'Rumah Sakit' },
+      { id: 'Obat', label: 'Medicine' },
+      { id: 'Dokter', label: 'Doctor' },
+      { id: 'Rumah Sakit', label: 'Hospital' },
       { id: 'Gym', label: 'Gym' },
       { id: 'Vitamin', label: 'Vitamin' },
-      { id: 'Perawatan', label: 'Perawatan' }
+      { id: 'Perawatan', label: 'Care' }
     ]
   },
   {
     id: 'education',
-    label: 'Pendidikan',
+    label: 'Education',
     items: [
-      { id: 'Kuliah', label: 'Kuliah' },
-      { id: 'Buku', label: 'Buku' },
-      { id: 'Kursus', label: 'Kursus' },
+      { id: 'Kuliah', label: 'College' },
+      { id: 'Buku', label: 'Books' },
+      { id: 'Kursus', label: 'Course' },
       { id: 'Software', label: 'Software' },
-      { id: 'Sertifikasi', label: 'Sertifikasi' },
-      { id: 'Alat Tulis', label: 'Alat Tulis' }
+      { id: 'Sertifikasi', label: 'Certification' },
+      { id: 'Alat Tulis', label: 'Stationery' }
     ]
   },
   {
     id: 'travel',
     label: 'Travel',
     items: [
-      { id: 'Tiket', label: 'Tiket' },
+      { id: 'Tiket', label: 'Tickets' },
       { id: 'Hotel', label: 'Hotel' },
-      { id: 'Wisata', label: 'Wisata' },
-      { id: 'Oleh-oleh', label: 'Oleh-oleh' },
-      { id: 'Transport Travel', label: 'Transport Travel' }
+      { id: 'Wisata', label: 'Trip' },
+      { id: 'Oleh-oleh', label: 'Souvenirs' },
+      { id: 'Transport Travel', label: 'Travel Transport' }
     ]
   },
   {
     id: 'social',
-    label: 'Sosial',
+    label: 'Social',
     items: [
-      { id: 'Keluarga', label: 'Keluarga' },
-      { id: 'Pasangan', label: 'Pasangan' },
-      { id: 'Hadiah', label: 'Hadiah' },
-      { id: 'Donasi', label: 'Donasi' },
-      { id: 'Bunga', label: 'Bunga' }
+      { id: 'Keluarga', label: 'Family' },
+      { id: 'Pasangan', label: 'Partner' },
+      { id: 'Hadiah', label: 'Gift' },
+      { id: 'Donasi', label: 'Donation' },
+      { id: 'Bunga', label: 'Flowers' }
     ]
   },
   {
     id: 'finance',
-    label: 'Finansial',
+    label: 'Finance',
     items: [
-      { id: 'Tabungan', label: 'Tabungan' },
-      { id: 'Investasi', label: 'Investasi' },
-      { id: 'Dana Darurat', label: 'Dana Darurat' },
-      { id: 'Utang', label: 'Utang' },
-      { id: 'Fee Transfer', label: 'Fee Transfer' }
+      { id: 'Tabungan', label: 'Savings' },
+      { id: 'Investasi', label: 'Investment' },
+      { id: 'Dana Darurat', label: 'Emergency Fund' },
+      { id: 'Utang', label: 'Debt' },
+      { id: 'Fee Transfer', label: 'Transfer Fee' }
     ]
   },
   {
     id: 'lifestyle',
     label: 'Lifestyle',
     items: [
-      { id: 'Rokok', label: 'Rokok' },
+      { id: 'Rokok', label: 'Cigarettes' },
       { id: 'Barber', label: 'Barber' },
-      { id: 'Hobi', label: 'Hobi' },
-      { id: 'Seni', label: 'Seni' },
-      { id: 'Lainnya', label: 'Lainnya' }
+      { id: 'Hobi', label: 'Hobby' },
+      { id: 'Seni', label: 'Art' },
+      { id: 'Lainnya', label: 'Other' }
     ]
   }
 ];
@@ -155,14 +155,14 @@ export const EXPENSE_CATEGORY_GROUPS: CategoryGroup[] = [
 export const EXPENSE_CATEGORIES = EXPENSE_CATEGORY_GROUPS.flatMap((group) => group.items);
 
 export const INCOME_CATEGORIES = [
-  { id: 'Gaji', label: 'Gaji' },
+  { id: 'Gaji', label: 'Salary' },
   { id: 'Freelance', label: 'Freelance' },
-  { id: 'Bisnis', label: 'Bisnis' },
-  { id: 'Investasi', label: 'Investasi' },
+  { id: 'Bisnis', label: 'Business' },
+  { id: 'Investasi', label: 'Investment' },
   { id: 'Bonus', label: 'Bonus' },
   { id: 'Refund', label: 'Refund' },
-  { id: 'Hadiah', label: 'Hadiah' },
-  { id: 'Lainnya', label: 'Lainnya' }
+  { id: 'Hadiah', label: 'Gift' },
+  { id: 'Lainnya', label: 'Other' }
 ];
 
 export function getCategoryLabel(category: string): string {
@@ -173,7 +173,9 @@ export function getCategoryLabel(category: string): string {
 
 export function getCategoryIcon(category: string): string {
   if (category === 'Transfer') return 'TF';
+
   const label = getCategoryLabel(category);
+
   return label
     .split(/\s|\//)
     .filter(Boolean)

@@ -1,7 +1,8 @@
-import { ChangeEvent } from 'react';
+import { ChangeEvent, useRef, useState } from 'react';
 import { useFinance } from '../store/FinanceContext';
 import { clearState, exportState } from '../utils/storage';
 import type { AppState } from '../types/finance';
+import { useAuth } from '../store/AuthContext';
 
 interface SettingsPageProps {
   onToast: (message: string, type?: 'success' | 'error' | 'info') => void;
@@ -9,10 +10,19 @@ interface SettingsPageProps {
 
 export function SettingsPage({ onToast }: SettingsPageProps) {
   const { state, updateSettings, importData, resetData } = useFinance();
+  const { signOut } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [selectedFileName, setSelectedFileName] = useState('No backup selected');
 
   function handleImport(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file) return;
+
+    if (!file) {
+      setSelectedFileName('No backup selected');
+      return;
+    }
+
+    setSelectedFileName(file.name);
 
     const reader = new FileReader();
 
@@ -31,28 +41,30 @@ export function SettingsPage({ onToast }: SettingsPageProps) {
           settings: {
             theme: parsed.settings?.theme || 'light',
             privacy: parsed.settings?.privacy ?? false,
-            language: parsed.settings?.language || 'id'
+            language: 'en'
           }
         };
 
         importData(migratedState);
-        onToast('Backup berhasil di-import.', 'success');
+        onToast('Backup imported successfully.', 'success');
       } catch {
-        onToast('File backup tidak valid.', 'error');
+        onToast('Invalid backup file.', 'error');
       }
 
       event.target.value = '';
+      setSelectedFileName('No backup selected');
     };
 
     reader.readAsText(file);
   }
 
   function handleReset() {
-    const confirmed = window.confirm('Reset semua data Camel? Aksi ini tidak bisa dibatalkan.');
+    const confirmed = window.confirm('Reset all Latte data? This action cannot be undone.');
     if (!confirmed) return;
+
     clearState();
     resetData();
-    onToast('Data berhasil direset.', 'info');
+    onToast('Data reset successfully.', 'info');
   }
 
   return (
@@ -61,7 +73,7 @@ export function SettingsPage({ onToast }: SettingsPageProps) {
         <div className="section-header">
           <div>
             <p className="eyebrow">Settings</p>
-            <h1>Kontrol aplikasi</h1>
+            <h1>App controls</h1>
           </div>
         </div>
 
@@ -69,9 +81,13 @@ export function SettingsPage({ onToast }: SettingsPageProps) {
           <label className="settings-row">
             <div>
               <strong>Theme</strong>
-              <span>Light atau dark mode.</span>
+              <span>Choose light or dark mode.</span>
             </div>
-            <select value={state.settings.theme} onChange={(event) => updateSettings({ theme: event.target.value as 'light' | 'dark' })}>
+
+            <select
+              value={state.settings.theme}
+              onChange={(event) => updateSettings({ theme: event.target.value as 'light' | 'dark' })}
+            >
               <option value="light">Light</option>
               <option value="dark">Dark</option>
             </select>
@@ -80,33 +96,81 @@ export function SettingsPage({ onToast }: SettingsPageProps) {
           <label className="settings-row">
             <div>
               <strong>Privacy mode</strong>
-              <span>Sembunyikan nominal uang.</span>
+              <span>Hide money amounts.</span>
             </div>
-            <input type="checkbox" checked={state.settings.privacy} onChange={(event) => updateSettings({ privacy: event.target.checked })} />
+
+            <input
+              type="checkbox"
+              checked={state.settings.privacy}
+              onChange={(event) => updateSettings({ privacy: event.target.checked })}
+            />
           </label>
 
           <div className="settings-row">
             <div>
               <strong>Backup data</strong>
-              <span>Export file JSON untuk pindah device/manual sync.</span>
+              <span>Export a JSON file for device transfer or manual sync.</span>
             </div>
-            <button className="secondary-button" type="button" onClick={() => exportState(state)}>Export</button>
+
+            <button className="secondary-button" type="button" onClick={() => exportState(state)}>
+              Export
+            </button>
           </div>
 
-          <label className="settings-row import-row">
+          <div className="settings-row import-row">
             <div>
               <strong>Restore data</strong>
-              <span>Import backup JSON dari device lain.</span>
+              <span>Import a backup JSON file from another device.</span>
             </div>
-            <input type="file" accept="application/json" onChange={handleImport} />
-          </label>
+
+            <div className="latte-file-picker">
+              <input
+                ref={fileInputRef}
+                className="latte-file-input"
+                type="file"
+                accept="application/json"
+                onChange={handleImport}
+              />
+
+              <button
+                className="secondary-button file-picker-button"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Choose Backup
+              </button>
+
+              <span className="file-picker-name">{selectedFileName}</span>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div>
+              <strong>Account session</strong>
+              <span>Sign out from this device.</span>
+            </div>
+
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={async () => {
+                await signOut();
+                onToast('Signed out successfully.', 'info');
+              }}
+            >
+              Sign Out
+            </button>
+          </div>
 
           <div className="settings-row danger-zone">
             <div>
               <strong>Reset data</strong>
-              <span>Hapus semua akun, transaksi, dan budget.</span>
+              <span>Delete all accounts, transactions, and budgets.</span>
             </div>
-            <button className="danger-button" type="button" onClick={handleReset}>Reset</button>
+
+            <button className="danger-button" type="button" onClick={handleReset}>
+              Reset
+            </button>
           </div>
         </div>
       </section>

@@ -14,11 +14,18 @@ export function AppShell({ page, children, onChangePage, onAddTransaction }: App
   return (
     <div className="app-shell">
       <Navigation page={page} onChange={onChangePage} />
+
       <div className="content-shell">
         <Header onAddTransaction={onAddTransaction} />
         <main className="main-content">{children}</main>
       </div>
-      <button className="floating-action" type="button" onClick={onAddTransaction} aria-label="Tambah transaksi">
+
+      <button
+        className="floating-action"
+        type="button"
+        onClick={onAddTransaction}
+        aria-label="Add transaction"
+      >
         +
       </button>
     </div>

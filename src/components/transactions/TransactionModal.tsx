@@ -86,12 +86,12 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
     const fee = parseAmount(feeRaw);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-      onDone('Nominal belum valid.', 'error');
+      onDone('Amount is not valid yet.', 'error');
       return;
     }
 
     if (!date) {
-      onDone('Tanggal wajib dipilih.', 'error');
+      onDone('Date is required.', 'error');
       return;
     }
 
@@ -110,19 +110,19 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
     const result = transaction ? updateTransaction(transaction.id, input) : addTransaction(input);
 
     if (!result.ok) {
-      onDone(result.message || 'Transaksi gagal.', 'error');
+      onDone(result.message || 'Transaction failed.', 'error');
       return;
     }
 
-    onDone(transaction ? 'Transaksi berhasil diedit.' : 'Transaksi berhasil disimpan.', 'success');
+    onDone(transaction ? 'Transaction updated successfully.' : 'Transaction saved successfully.', 'success');
     onClose();
   }
 
   return (
-    <Modal open={open} title={isEdit ? 'Edit Transaksi' : 'Tambah Transaksi'} onClose={onClose}>
+    <Modal open={open} title={isEdit ? 'Edit Transaction' : 'Add Transaction'} onClose={onClose}>
       {state.accounts.length === 0 ? (
         <div className="modal-warning">
-          Tambah akun dulu di menu Wallet sebelum mencatat transaksi.
+          Add an account in Wallet before recording a transaction.
         </div>
       ) : (
         <form className="stack-form" onSubmit={handleSubmit}>
@@ -135,7 +135,7 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
           </div>
 
           <label className="field-label">
-            Nominal
+            Amount
             <div className="amount-display">
               <span>Rp</span>
               <input
@@ -150,7 +150,7 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
           {type !== 'transfer' ? (
             <>
               <div className="field-label">
-                Kategori
+                Category
                 {type === 'income' ? (
                   <select value={category} onChange={(event) => setCategory(event.target.value)}>
                     {categories.map((item) => (
@@ -160,13 +160,13 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
                 ) : (
                   <button className="category-select-button" type="button" onClick={() => setCategoryPickerOpen(true)}>
                     <span>{getCategoryLabel(category)}</span>
-                    <strong>Pilih</strong>
+                    <strong>Choose</strong>
                   </button>
                 )}
               </div>
 
               <label className="field-label">
-                Akun
+                Account
                 <select value={accountId} onChange={(event) => setAccountId(event.target.value)}>
                   {state.accounts.map((account) => (
                     <option key={account.id} value={account.id}>{account.name}</option>
@@ -177,7 +177,7 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
           ) : (
             <>
               <label className="field-label">
-                Dari akun
+                From account
                 <select value={fromAccountId} onChange={(event) => setFromAccountId(event.target.value)}>
                   {state.accounts.map((account) => (
                     <option key={account.id} value={account.id}>{account.name}</option>
@@ -186,7 +186,7 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
               </label>
 
               <label className="field-label">
-                Ke akun
+                To account
                 <select value={toAccountId} onChange={(event) => setToAccountId(event.target.value)}>
                   {state.accounts.map((account) => (
                     <option key={account.id} value={account.id}>{account.name}</option>
@@ -195,7 +195,7 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
               </label>
 
               <label className="field-label">
-                Biaya admin
+                Transfer fee
                 <input
                   value={formatInputAmount(feeRaw)}
                   inputMode="decimal"
@@ -207,24 +207,24 @@ export function TransactionModal({ open, transaction, onClose, onDone }: Transac
           )}
 
           <label className="field-label">
-            Catatan
-            <input value={note} placeholder="Contoh: makan siang" onChange={(event) => setNote(event.target.value)} />
+            Note
+            <input value={note} placeholder="Example: lunch" onChange={(event) => setNote(event.target.value)} />
           </label>
 
           <label className="field-label">
-            Tanggal
+            Date
             <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </label>
 
           <Keypad onPress={handleKeypad} />
 
-          <button className="primary-button full" type="submit">{isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'}</button>
+          <button className="primary-button full" type="submit">{isEdit ? 'Save Changes' : 'Save Transaction'}</button>
         </form>
       )}
 
       <CategoryPicker
         open={categoryPickerOpen}
-        title="Pilih kategori transaksi"
+        title="Choose transaction category"
         groups={EXPENSE_CATEGORY_GROUPS}
         selected={category}
         onSelect={setCategory}

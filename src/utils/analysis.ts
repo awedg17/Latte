@@ -1,36 +1,56 @@
 import type { AppState, Insight, Transaction } from '../types/finance';
-import { EXPENSE_CATEGORIES } from '../constants/categories';
-import { daysBetween, isSameMonth, isToday } from './date';
+import { getCategoryLabel } from '../constants/categories';
+import { daysBetween, isToday } from './date';
 import { formatMoney } from './currency';
-import { getBudgetStatuses, getMonthlyTransactions, getTotalBalance, getTotalExpense, getTotalIncome } from './finance';
+import {
+  getBudgetStatuses,
+  getMonthlyTransactions,
+  getTotalBalance,
+  getTotalExpense,
+  getTotalIncome,
+  getUserTransactions,
+  isAdjustmentTransaction
+} from './finance';
 
 function pushInsight(list: Insight[], insight: Omit<Insight, 'id'>): void {
   list.push({ ...insight, id: `${insight.type}_${insight.priority}_${insight.title}` });
 }
 
+function getExpenseTransactions(transactions: Transaction[]) {
+  return transactions.filter(
+    (transaction) => transaction.type === 'expense' && !isAdjustmentTransaction(transaction)
+  );
+}
+
 export function runAnalysis(state: AppState): Insight[] {
   const insights: Insight[] = [];
   const now = new Date();
-  const monthlyTransactions = getMonthlyTransactions(state.transactions);
+  const userTransactions = getUserTransactions(state.transactions);
+  const monthlyTransactions = getMonthlyTransactions(userTransactions);
+  const monthlyExpenses = getExpenseTransactions(monthlyTransactions);
   const income = getTotalIncome(monthlyTransactions);
   const expense = getTotalExpense(monthlyTransactions);
   const totalBalance = getTotalBalance(state.accounts);
   const budgetStatuses = getBudgetStatuses(state);
 
+  if (userTransactions.length === 0) return insights;
+
   budgetStatuses.forEach((budget) => {
+    const categoryLabel = getCategoryLabel(budget.category);
+
     if (budget.percent >= 100) {
       pushInsight(insights, {
         type: 'alert',
         priority: 100,
-        title: `Budget ${budget.category} jebol`,
-        message: `Pengeluaran sudah lewat ${formatMoney(budget.spent - budget.limit)} dari limit. Stop dulu atau pindahkan budget.`
+        title: `${categoryLabel} budget is over`,
+        message: `You are ${formatMoney(budget.spent - budget.limit)} over the limit. Pause spending here or move the budget.`
       });
     } else if (budget.percent >= 80) {
       pushInsight(insights, {
         type: 'warning',
         priority: 90,
-        title: `Budget ${budget.category} hampir habis`,
-        message: `Sudah terpakai ${budget.percent}%. Sisa ${formatMoney(budget.remaining)} untuk bulan ini.`
+        title: `${categoryLabel} budget is almost used`,
+        message: `${budget.percent}% has been used. You have ${formatMoney(budget.remaining)} left for this period.`
       });
     }
   });
@@ -39,58 +59,58 @@ export function runAnalysis(state: AppState): Insight[] {
     pushInsight(insights, {
       type: 'warning',
       priority: 82,
-      title: 'Awal bulan terlalu ngebut',
-      message: `Baru tanggal ${now.getDate()}, tapi pengeluaran sudah ${formatMoney(expense)}. Rem sedikit biar aman.`
+      title: 'Fast spending early this month',
+      message: `It is only day ${now.getDate()}, but you have already spent ${formatMoney(expense)}. Slow down a bit to stay safe.`
     });
   }
 
-  const todayExpense = monthlyTransactions
-    .filter((transaction) => transaction.type === 'expense' && isToday(transaction.date))
+  const todayExpense = monthlyExpenses
+    .filter((transaction) => isToday(transaction.date))
     .reduce((sum, transaction) => sum + transaction.amount, 0);
+
   const dailyAverage = expense / Math.max(now.getDate(), 1);
 
   if (dailyAverage > 0 && todayExpense > dailyAverage * 2) {
     pushInsight(insights, {
       type: 'warning',
       priority: 76,
-      title: 'Pengeluaran hari ini melonjak',
-      message: `Hari ini ${formatMoney(todayExpense)}, lebih dari 2x rata-rata harian ${formatMoney(dailyAverage)}.`
+      title: 'Today spending jumped',
+      message: `Today you spent ${formatMoney(todayExpense)}, more than 2x your daily average of ${formatMoney(dailyAverage)}.`
     });
   }
 
-  const smallTransactions = monthlyTransactions.filter(
-    (transaction) => transaction.type === 'expense' && transaction.amount < 20_000
-  );
+  const smallTransactions = monthlyExpenses.filter((transaction) => transaction.amount < 20_000);
 
   if (smallTransactions.length >= 10) {
     const totalSmall = smallTransactions.reduce((sum, transaction) => sum + transaction.amount, 0);
+
     pushInsight(insights, {
       type: 'info',
       priority: 55,
-      title: 'Bocor kecil-kecil',
-      message: `${smallTransactions.length} transaksi kecil sudah jadi ${formatMoney(totalSmall)}. Ini yang sering ga kerasa.`
+      title: 'Small leaks are adding up',
+      message: `${smallTransactions.length} small transactions have become ${formatMoney(totalSmall)}. These are the ones that often go unnoticed.`
     });
   }
 
-  const largeTransaction = monthlyTransactions
-    .filter((transaction) => transaction.type === 'expense' && totalBalance > 0 && transaction.amount > totalBalance * 0.3)
+  const largeTransaction = monthlyExpenses
+    .filter((transaction) => totalBalance > 0 && transaction.amount > totalBalance * 0.3)
     .sort((a, b) => b.amount - a.amount)[0];
 
   if (largeTransaction) {
     pushInsight(insights, {
       type: 'warning',
       priority: 74,
-      title: 'Transaksi besar terdeteksi',
-      message: `${largeTransaction.category} sebesar ${formatMoney(largeTransaction.amount)} lumayan besar dibanding saldo.`
+      title: 'Large transaction detected',
+      message: `${getCategoryLabel(largeTransaction.category)} at ${formatMoney(largeTransaction.amount)} is quite large compared to your balance.`
     });
   }
 
-  if (monthlyTransactions.length > 0 && income === 0) {
+  if (monthlyTransactions.length > 0 && income === 0 && monthlyExpenses.length > 0) {
     pushInsight(insights, {
       type: 'alert',
       priority: 80,
-      title: 'Belum ada pemasukan',
-      message: 'Data bulan ini belum lengkap. Catat income supaya insight lebih akurat.'
+      title: 'No income recorded yet',
+      message: 'This month data is incomplete. Add income so Latte can give more accurate insights.'
     });
   }
 
@@ -98,64 +118,66 @@ export function runAnalysis(state: AppState): Insight[] {
     pushInsight(insights, {
       type: 'alert',
       priority: 95,
-      title: 'Pengeluaran lebih besar dari pemasukan',
-      message: `Defisit ${formatMoney(expense - income)} bulan ini. Ini harus jadi prioritas.`
+      title: 'Expense is higher than income',
+      message: `You are at a ${formatMoney(expense - income)} deficit this month. This should be the priority.`
     });
   }
 
   if (income > 0 && expense <= income) {
     const savingRate = ((income - expense) / income) * 100;
+
     if (savingRate < 10) {
       pushInsight(insights, {
         type: 'warning',
         priority: 68,
-        title: 'Saving rate rendah',
-        message: `Saving rate baru ${savingRate.toFixed(1)}%. Target sehat minimal 20%.`
+        title: 'Low saving rate',
+        message: `Your saving rate is ${savingRate.toFixed(1)}%. A healthier target is at least 20%.`
       });
     } else if (savingRate >= 20) {
       pushInsight(insights, {
         type: 'success',
         priority: 20,
-        title: 'Saving rate sehat',
-        message: `Mantap. Kamu berhasil tahan ${savingRate.toFixed(1)}% dari pemasukan bulan ini.`
+        title: 'Healthy saving rate',
+        message: `Nice. You kept ${savingRate.toFixed(1)}% of your income this month.`
       });
     }
   }
 
   if (expense > 0) {
     const categoryTotals = new Map<string, number>();
-    monthlyTransactions
-      .filter((transaction) => transaction.type === 'expense')
-      .forEach((transaction) => categoryTotals.set(transaction.category, (categoryTotals.get(transaction.category) || 0) + transaction.amount));
+
+    monthlyExpenses.forEach((transaction) => {
+      categoryTotals.set(transaction.category, (categoryTotals.get(transaction.category) || 0) + transaction.amount);
+    });
 
     Array.from(categoryTotals.entries()).forEach(([category, total]) => {
       const percent = (total / expense) * 100;
+      const categoryLabel = getCategoryLabel(category);
+
       if (percent > 40) {
         pushInsight(insights, {
           type: 'info',
           priority: 50,
-          title: `${category} mendominasi`,
-          message: `${percent.toFixed(0)}% pengeluaran bulan ini ada di ${category}. Ini titik paling enak buat dikontrol.`
+          title: `${categoryLabel} dominates your spending`,
+          message: `${percent.toFixed(0)}% of this month expense is in ${categoryLabel}. This is the easiest area to control first.`
         });
       }
     });
   }
 
-  const usedBudgetCategories = new Set(
-    monthlyTransactions.filter((transaction) => transaction.type === 'expense').map((transaction) => transaction.category)
-  );
+  const usedBudgetCategories = new Set(monthlyExpenses.map((transaction) => transaction.category));
   const unusedBudgets = state.budgets.filter((budget) => !usedBudgetCategories.has(budget.category));
 
-  if (unusedBudgets.length > 0 && state.transactions.length > 2) {
+  if (unusedBudgets.length > 0 && userTransactions.length > 2) {
     pushInsight(insights, {
       type: 'success',
       priority: 18,
-      title: 'Ada budget yang masih aman',
-      message: `${unusedBudgets.slice(0, 2).map((budget) => budget.category).join(', ')} belum kepakai bulan ini.`
+      title: 'Some budgets are still untouched',
+      message: `${unusedBudgets.slice(0, 2).map((budget) => getCategoryLabel(budget.category)).join(', ')} has not been used this month.`
     });
   }
 
-  const lastTransactionDate = state.transactions
+  const lastTransactionDate = userTransactions
     .map((transaction) => new Date(transaction.date))
     .sort((a, b) => b.getTime() - a.getTime())[0];
 
@@ -163,59 +185,62 @@ export function runAnalysis(state: AppState): Insight[] {
     pushInsight(insights, {
       type: 'info',
       priority: 30,
-      title: 'Sudah 3 hari tidak mencatat',
-      message: 'Kalau memang ada transaksi, catat sekarang sebelum lupa.'
+      title: 'No records for 3 days',
+      message: 'If you made any transactions, record them now before you forget.'
     });
   }
 
   const weekAgo = new Date(now);
   weekAgo.setDate(now.getDate() - 7);
+
   const twoWeeksAgo = new Date(now);
   twoWeeksAgo.setDate(now.getDate() - 14);
 
   const sumExpense = (transactions: Transaction[]) =>
-    transactions.filter((transaction) => transaction.type === 'expense').reduce((sum, transaction) => sum + transaction.amount, 0);
+    getExpenseTransactions(transactions).reduce((sum, transaction) => sum + transaction.amount, 0);
 
-  const thisWeekExpense = sumExpense(state.transactions.filter((transaction) => new Date(transaction.date) >= weekAgo));
+  const thisWeekExpense = sumExpense(userTransactions.filter((transaction) => new Date(transaction.date) >= weekAgo));
   const lastWeekExpense = sumExpense(
-    state.transactions.filter((transaction) => new Date(transaction.date) >= twoWeeksAgo && new Date(transaction.date) < weekAgo)
+    userTransactions.filter((transaction) => new Date(transaction.date) >= twoWeeksAgo && new Date(transaction.date) < weekAgo)
   );
 
   if (lastWeekExpense > 0 && thisWeekExpense > lastWeekExpense * 1.5) {
     pushInsight(insights, {
       type: 'warning',
       priority: 64,
-      title: 'Minggu ini lebih boros',
-      message: `Naik ${((thisWeekExpense / lastWeekExpense - 1) * 100).toFixed(0)}% dibanding minggu lalu.`
+      title: 'This week is more expensive',
+      message: `Spending is up ${((thisWeekExpense / lastWeekExpense - 1) * 100).toFixed(0)}% compared to last week.`
     });
   }
 
   const transfers = monthlyTransactions.filter((transaction) => transaction.type === 'transfer');
+
   if (transfers.length >= 5) {
     pushInsight(insights, {
       type: 'info',
       priority: 38,
-      title: 'Transfer cukup sering',
-      message: `${transfers.length} transfer bulan ini. Cek lagi apakah struktur akunmu sudah simpel.`
+      title: 'Frequent transfers detected',
+      message: `${transfers.length} transfers this month. Check if your account structure can be simpler.`
     });
   }
 
   const totalFee = transfers.reduce((sum, transaction) => sum + (transaction.fee || 0), 0);
+
   if (expense > 0 && totalFee > expense * 0.05) {
     pushInsight(insights, {
       type: 'warning',
       priority: 57,
-      title: 'Fee lumayan besar',
-      message: `Biaya admin bulan ini ${formatMoney(totalFee)}. Coba cari jalur transfer yang lebih murah.`
+      title: 'Transfer fees are getting high',
+      message: `Admin fees this month reached ${formatMoney(totalFee)}. Try using a cheaper transfer route.`
     });
   }
 
-  if (insights.length === 0 && state.transactions.length > 0) {
+  if (insights.length === 0 && userTransactions.length > 0) {
     pushInsight(insights, {
       type: 'success',
       priority: 10,
-      title: 'Keuangan terlihat stabil',
-      message: 'Belum ada pola bahaya yang terdeteksi. Pertahankan ritmenya.'
+      title: 'Your money looks stable',
+      message: 'No dangerous pattern detected yet. Keep this rhythm going.'
     });
   }
 

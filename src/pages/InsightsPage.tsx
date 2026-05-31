@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useFinance } from '../store/FinanceContext';
 import { runAnalysis } from '../utils/analysis';
-import { getMonthlyTransactions, getTotalExpense, getTotalIncome } from '../utils/finance';
+import { getMonthlyTransactions, getTotalExpense, getTotalIncome, getUserTransactions, isAdjustmentTransaction } from '../utils/finance';
 import { formatMoney } from '../utils/currency';
 import { getCategoryLabel } from '../constants/categories';
 import { InsightCard } from '../components/insights/InsightCard';
@@ -10,42 +10,25 @@ import type { Transaction } from '../types/finance';
 
 type TrendMode = 'weekly' | 'monthly';
 
-const LINE_COLORS = ['#ef4444', '#14b8a6', '#f59e0b'];
+function sameDay(a: Date, b: Date) {
+  return a.toDateString() === b.toDateString();
+}
 
-function shortDayLabel(date: Date) {
-  return date.toLocaleDateString('id-ID', {
+function formatRangeDate(date: Date) {
+  return date.toLocaleDateString('en-US', {
     day: '2-digit',
     month: 'short'
   });
 }
 
-function sameDay(a: Date, b: Date) {
-  return a.toDateString() === b.toDateString();
-}
-
-function getTopCategories(transactions: Transaction[]) {
-  const map = new Map<string, number>();
-
-  transactions
-    .filter((transaction) => transaction.type === 'expense')
-    .forEach((transaction) => {
-      map.set(transaction.category, (map.get(transaction.category) || 0) + transaction.amount);
-    });
-
-  return [...map.entries()]
-    .map(([category, amount]) => ({ category, amount }))
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, 3);
-}
-
 function getTrendDates(mode: TrendMode) {
   const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   if (mode === 'weekly') {
     return Array.from({ length: 7 }, (_, index) => {
       const date = new Date(today);
       date.setDate(today.getDate() - (6 - index));
-      date.setHours(0, 0, 0, 0);
       return date;
     });
   }
@@ -61,6 +44,26 @@ function getTrendDates(mode: TrendMode) {
   });
 }
 
+function isDateInsideDates(transactionDate: string, dates: Date[]) {
+  const date = new Date(transactionDate);
+  return dates.some((item) => sameDay(item, date));
+}
+
+function getTopCategories(transactions: Transaction[]) {
+  const map = new Map<string, number>();
+
+  transactions
+    .filter((transaction) => transaction.type === 'expense' && !isAdjustmentTransaction(transaction))
+    .forEach((transaction) => {
+      map.set(transaction.category, (map.get(transaction.category) || 0) + transaction.amount);
+    });
+
+  return [...map.entries()]
+    .map(([category, amount]) => ({ category, amount }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3);
+}
+
 function CategoryTrendChart({
   transactions,
   privacy
@@ -70,20 +73,19 @@ function CategoryTrendChart({
 }) {
   const [mode, setMode] = useState<TrendMode>('weekly');
 
-  const monthlyTransactions = getMonthlyTransactions(transactions);
-  const topCategories = getTopCategories(monthlyTransactions);
-  const dates = getTrendDates(mode);
+  const dates = useMemo(() => getTrendDates(mode), [mode]);
+
+  const visibleTransactions = useMemo(() => getUserTransactions(transactions), [transactions]);
+
+  const periodTransactions = useMemo(() => {
+    return visibleTransactions.filter((transaction) => isDateInsideDates(transaction.date, dates));
+  }, [visibleTransactions, dates]);
+
+  const topCategories = getTopCategories(periodTransactions);
 
   const dailyTotals = dates.map((date) => {
-    const amount = transactions
-      .filter((transaction) => {
-        const txDate = new Date(transaction.date);
-
-        return (
-          transaction.type === 'expense' &&
-          sameDay(txDate, date)
-        );
-      })
+    const amount = visibleTransactions
+      .filter((transaction) => transaction.type === 'expense' && sameDay(new Date(transaction.date), date))
       .reduce((sum, transaction) => sum + transaction.amount, 0);
 
     return {
@@ -124,21 +126,17 @@ function CategoryTrendChart({
     .map((item, index) => `${getX(index)},${getY(item.amount)}`)
     .join(' ');
 
-  const areaPoints = `
-    ${paddingLeft},${height - paddingBottom}
-    ${linePoints}
-    ${width - paddingRight},${height - paddingBottom}
-  `;
+  const areaPoints = `${paddingLeft},${height - paddingBottom} ${linePoints} ${width - paddingRight},${height - paddingBottom}`;
 
   const yTicks = [maxValue, maxValue / 2, 0];
 
-  if (transactions.filter((transaction) => transaction.type === 'expense').length === 0) {
+  if (visibleTransactions.filter((transaction) => transaction.type === 'expense').length === 0) {    
     return (
       <section className="trend-panel">
         <EmptyState
           icon="✦"
-          title="Belum ada grafik"
-          description="Tambah transaksi expense dulu biar Camel bisa bikin grafik."
+          title="No chart yet"
+          description="Add expense transactions first so Latte can build your chart."
         />
       </section>
     );
@@ -155,14 +153,11 @@ function CategoryTrendChart({
 
           <div className="trend-category-list">
             {topCategories.length === 0 ? (
-              <p className="muted-text">Belum ada kategori expense bulan ini.</p>
+              <p className="muted-text">No spending categories in this period.</p>
             ) : (
-              topCategories.map((item, index) => (
+              topCategories.map((item) => (
                 <div className="trend-category-item" key={item.category}>
-                  <span
-                    className="trend-category-dot"
-                    style={{ background: LINE_COLORS[index] }}
-                  />
+                  <span className="trend-category-dot" />
 
                   <div>
                     <strong>{getCategoryLabel(item.category)}</strong>
@@ -178,11 +173,7 @@ function CategoryTrendChart({
           <div className="trend-chart-header">
             <div>
               <p className="eyebrow">Daily expense trend</p>
-              <h3>
-                {mode === 'weekly'
-                  ? 'Pengeluaran 7 hari'
-                  : 'Pengeluaran bulan ini'}
-              </h3>
+              <h3>{mode === 'weekly' ? '7-day spending' : 'Monthly spending'}</h3>
             </div>
 
             <div className="trend-toggle">
@@ -211,17 +202,17 @@ function CategoryTrendChart({
             </div>
 
             <div>
-              <span>Rata-rata</span>
+              <span>Average</span>
               <strong>{formatMoney(averageExpense, privacy)}</strong>
             </div>
 
             <div>
-              <span>Hari ini</span>
+              <span>Today</span>
               <strong>{formatMoney(latest, privacy)}</strong>
             </div>
 
             <div>
-              <span>Vs kemarin</span>
+              <span>Vs yesterday</span>
               <strong className={diff > 0 ? 'amount-negative' : diff < 0 ? 'amount-positive' : 'amount-neutral'}>
                 {diff > 0 ? '+' : diff < 0 ? '-' : ''}
                 {formatMoney(Math.abs(diff), privacy)}
@@ -302,17 +293,14 @@ function CategoryTrendChart({
                     className="trend-axis-label"
                   >
                     {mode === 'weekly'
-                      ? item.date.toLocaleDateString('id-ID', { weekday: 'short' })
+                      ? item.date.toLocaleDateString('en-US', { weekday: 'short' })
                       : item.date.getDate()}
                   </text>
                 </g>
               );
             })}
 
-            <polygon
-              points={areaPoints}
-              className="trend-area-fill"
-            />
+            <polygon points={areaPoints} className="trend-area-fill" />
 
             <polyline
               points={linePoints}
@@ -332,7 +320,7 @@ function CategoryTrendChart({
                     className="trend-single-dot"
                   />
 
-                  {mode === 'weekly' && (
+                  {mode === 'weekly' ? (
                     <text
                       x={getX(index)}
                       y={getY(item.amount) - 12}
@@ -341,21 +329,19 @@ function CategoryTrendChart({
                     >
                       {privacy ? '•••' : formatMoney(item.amount, false)}
                     </text>
-                  )}
+                  ) : null}
                 </g>
               );
             })}
           </svg>
 
           <div className="trend-chart-footer">
-            <span>
-              Max: {formatMoney(maxValue, privacy)}
-            </span>
+            <span>Max: {formatMoney(maxValue, privacy)}</span>
 
             <span>
               {mode === 'weekly'
-                ? `${shortDayLabel(dates[0])} - ${shortDayLabel(dates[dates.length - 1])}`
-                : dates[0].toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+                ? `${formatRangeDate(dates[0])} - ${formatRangeDate(dates[dates.length - 1])}`
+                : dates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </span>
           </div>
         </div>
@@ -368,7 +354,8 @@ export function InsightsPage() {
   const { state } = useFinance();
 
   const insights = runAnalysis(state);
-  const monthlyTransactions = getMonthlyTransactions(state.transactions);
+  const visibleTransactions = getUserTransactions(state.transactions);
+  const monthlyTransactions = getMonthlyTransactions(visibleTransactions);
 
   const income = getTotalIncome(monthlyTransactions);
   const expense = getTotalExpense(monthlyTransactions);
@@ -385,12 +372,12 @@ export function InsightsPage() {
         <div className="section-header">
           <div>
             <p className="eyebrow">Insights</p>
-            <h1>Analisis keuangan</h1>
+            <h1>Financial analysis</h1>
           </div>
         </div>
 
         <CategoryTrendChart
-          transactions={state.transactions}
+          transactions={visibleTransactions}
           privacy={privacy}
         />
       </section>
@@ -399,15 +386,15 @@ export function InsightsPage() {
         <div className="section-header">
           <div>
             <p className="eyebrow">Friendly advice</p>
-            <h1>Saran Camel</h1>
+            <h1>Latte Advice</h1>
           </div>
         </div>
 
-        {state.transactions.length === 0 ? (
+        {visibleTransactions.length === 0 ? (
           <EmptyState
             icon="✦"
-            title="Belum ada saran"
-            description="Tambah transaksi dulu biar Camel bisa baca pola."
+            title="No advice yet"
+            description="Add transactions first so Latte can read your money patterns."
           />
         ) : (
           <div className="insight-list">
@@ -416,8 +403,8 @@ export function InsightsPage() {
                 insight={{
                   id: 'healthy',
                   type: 'success',
-                  title: 'Keuangan kelihatan aman',
-                  message: 'Belum ada red flag besar bulan ini. Pertahankan pola ini.',
+                  title: 'Your money looks stable',
+                  message: 'No major red flags detected this month. Keep this pattern going.',
                   priority: 1
                 }}
               />
@@ -431,25 +418,25 @@ export function InsightsPage() {
       </section>
 
       <section className="panel summary-panel wide-panel">
-        <p className="eyebrow">Statistik bulan ini</p>
+        <p className="eyebrow">This month stats</p>
 
         <div className="summary-grid insight-stat-grid">
           <div>
-            <span>Pemasukan</span>
+            <span>Income</span>
             <strong className="amount-positive">
               {formatMoney(income, privacy)}
             </strong>
           </div>
 
           <div>
-            <span>Pengeluaran</span>
+            <span>Expense</span>
             <strong className="amount-negative">
               {formatMoney(expense, privacy)}
             </strong>
           </div>
 
           <div>
-            <span>Sisa cashflow</span>
+            <span>Cashflow left</span>
             <strong className={saving >= 0 ? 'amount-positive' : 'amount-negative'}>
               {formatMoney(saving, privacy)}
             </strong>
@@ -463,12 +450,12 @@ export function InsightsPage() {
           </div>
 
           <div>
-            <span>Transaksi</span>
+            <span>Transactions</span>
             <strong>{transactionCount}</strong>
           </div>
 
           <div>
-            <span>Rata-rata expense / hari</span>
+            <span>Average expense / day</span>
             <strong>{formatMoney(avgExpense, privacy)}</strong>
           </div>
         </div>

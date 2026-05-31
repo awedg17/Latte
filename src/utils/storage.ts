@@ -13,7 +13,7 @@ export const defaultState: AppState = {
   settings: {
     theme: 'light',
     privacy: false,
-    language: 'id'
+    language: 'en'
   }
 };
 
@@ -37,7 +37,8 @@ export function loadState(): AppState {
       })),
       settings: {
         ...defaultState.settings,
-        ...(parsed.settings || {})
+        ...(parsed.settings || {}),
+        language: 'en'
       }
     };
   } catch {
@@ -61,7 +62,7 @@ export function exportState(state: AppState): void {
   const anchor = document.createElement('a');
 
   anchor.href = url;
-  anchor.download = `camel-backup-${date}.json`;
+  anchor.download = `latte-backup-${date}.json`;
   anchor.click();
 
   URL.revokeObjectURL(url);

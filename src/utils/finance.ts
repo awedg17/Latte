@@ -2,6 +2,20 @@ import type { Account, AppState, BudgetStatus, NewTransactionInput, Transaction 
 import { generateId } from './id';
 import { isInCurrentPeriod, isSameMonth } from './date';
 
+export const ADJUSTMENT_CATEGORY = 'Adjustment';
+export const LEGACY_ADJUSTMENT_CATEGORY = 'Penyesuaian';
+
+export function isAdjustmentTransaction(transaction: Transaction): boolean {
+  return (
+    transaction.category === ADJUSTMENT_CATEGORY ||
+    transaction.category === LEGACY_ADJUSTMENT_CATEGORY
+  );
+}
+
+export function getUserTransactions(transactions: Transaction[]): Transaction[] {
+  return transactions.filter((transaction) => !isAdjustmentTransaction(transaction));
+}
+
 export function getTotalBalance(accounts: Account[]): number {
   return accounts.reduce((sum, account) => sum + account.balance, 0);
 }
@@ -39,13 +53,13 @@ export function getBudgetStatuses(state: AppState): BudgetStatus[] {
 
   return state.budgets.map((budget) => {
     const spent = periodTransactions
-    .filter(
-      (transaction) =>
-        transaction.type === 'expense' &&
-        transaction.category === budget.category &&
-        !isAdjustmentTransaction(transaction)
-    )
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+      .filter(
+        (transaction) =>
+          transaction.type === 'expense' &&
+          transaction.category === budget.category &&
+          !isAdjustmentTransaction(transaction)
+      )
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
 
     const percent = budget.limit > 0 ? Math.round((spent / budget.limit) * 100) : 0;
 
@@ -78,18 +92,18 @@ export function applyTransaction(state: AppState, input: NewTransactionInput, tr
   let accounts = [...state.accounts];
 
   if (transaction.type === 'income') {
-    if (!transaction.accountId) throw new Error('Pilih akun tujuan.');
+    if (!transaction.accountId) throw new Error('Choose a destination account.');
     accounts = updateAccountBalance(accounts, transaction.accountId, transaction.amount);
   }
 
   if (transaction.type === 'expense') {
-    if (!transaction.accountId) throw new Error('Pilih akun sumber.');
+    if (!transaction.accountId) throw new Error('Choose a source account.');
     accounts = updateAccountBalance(accounts, transaction.accountId, -transaction.amount);
   }
 
   if (transaction.type === 'transfer') {
-    if (!transaction.fromAccountId || !transaction.toAccountId) throw new Error('Pilih akun transfer.');
-    if (transaction.fromAccountId === transaction.toAccountId) throw new Error('Akun sumber dan tujuan tidak boleh sama.');
+    if (!transaction.fromAccountId || !transaction.toAccountId) throw new Error('Choose transfer accounts.');
+    if (transaction.fromAccountId === transaction.toAccountId) throw new Error('Source and destination accounts cannot be the same.');
 
     const fee = transaction.fee || 0;
     accounts = updateAccountBalance(accounts, transaction.fromAccountId, -transaction.amount - fee);
@@ -137,10 +151,4 @@ export function accountHasTransactions(state: AppState, accountId: string): bool
       transaction.fromAccountId === accountId ||
       transaction.toAccountId === accountId
   );
-}
-
-export const ADJUSTMENT_CATEGORY = 'Penyesuaian';
-
-export function isAdjustmentTransaction(transaction: Transaction): boolean {
-  return transaction.category === ADJUSTMENT_CATEGORY;
 }

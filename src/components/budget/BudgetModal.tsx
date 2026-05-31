@@ -42,48 +42,50 @@ export function BudgetModal({ open, budget, onClose, onDone }: BudgetModalProps)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const parsed = parseAmount(limit);
 
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      onDone('Limit budget belum valid.', 'error');
+      onDone('Budget limit is not valid yet.', 'error');
       return;
     }
 
     const result = budget ? updateBudget(budget.id, category, parsed) : upsertBudget(category, parsed);
+
     if (!result.ok) {
-      onDone(result.message || 'Budget gagal disimpan.', 'error');
+      onDone(result.message || 'Budget failed to save.', 'error');
       return;
     }
 
     setLimit('');
-    onDone(budget ? 'Budget berhasil diedit.' : 'Budget berhasil disimpan.', 'success');
+    onDone(budget ? 'Budget updated successfully.' : 'Budget saved successfully.', 'success');
     onClose();
   }
 
   return (
-    <Modal open={open} title={budget ? 'Edit Budget Kategori' : 'Set Budget Kategori'} onClose={onClose}>
+    <Modal open={open} title={budget ? 'Edit Category Budget' : 'Set Category Budget'} onClose={onClose}>
       <form className="stack-form" onSubmit={handleSubmit}>
         <div className="budget-limit-hint">
-          <span>Sisa alokasi tersedia</span>
+          <span>Available allocation left</span>
           <strong>{formatMoney(remainingBeforeThis, state.settings.privacy)}</strong>
         </div>
 
         <div className="field-label">
-          Kategori
+          Category
           <button className="category-select-button" type="button" onClick={() => setPickerOpen(true)}>
             <span>{getCategoryLabel(category)}</span>
-            <strong>Pilih</strong>
+            <strong>Choose</strong>
           </button>
         </div>
 
         <label className="field-label">
-          Limit kategori
+          Category limit
           <div className="amount-display small-amount-display">
             <span>Rp</span>
             <input
               value={formatInputAmount(limit)}
               inputMode="decimal"
-              placeholder="Contoh: 750,000"
+              placeholder="Example: 750,000"
               onChange={(event) => setLimit(cleanAmountInput(event.target.value))}
             />
           </div>
@@ -91,18 +93,18 @@ export function BudgetModal({ open, budget, onClose, onDone }: BudgetModalProps)
 
         {previewOver > 0 ? (
           <div className="inline-error">
-            Melebihi total budget sebesar {formatMoney(previewOver)}.
+            This exceeds your total budget by {formatMoney(previewOver)}.
           </div>
         ) : null}
 
         <Keypad onPress={handleKeypad} />
 
-        <button className="primary-button full" type="submit">{budget ? 'Simpan Perubahan' : 'Simpan Budget'}</button>
+        <button className="primary-button full" type="submit">{budget ? 'Save Changes' : 'Save Budget'}</button>
       </form>
 
       <CategoryPicker
         open={pickerOpen}
-        title="Pilih kategori budget"
+        title="Choose budget category"
         groups={EXPENSE_CATEGORY_GROUPS}
         selected={category}
         onSelect={setCategory}

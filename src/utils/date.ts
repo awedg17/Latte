@@ -50,9 +50,9 @@ export function isInCurrentPeriod(date: string, period: BudgetPeriod, base = new
 }
 
 export function getPeriodLabel(period: BudgetPeriod): string {
-  if (period === 'weekly') return 'mingguan';
-  if (period === 'yearly') return 'tahunan';
-  return 'bulanan';
+  if (period === 'weekly') return 'weekly';
+  if (period === 'yearly') return 'yearly';
+  return 'monthly';
 }
 
 export function isToday(date: string): boolean {

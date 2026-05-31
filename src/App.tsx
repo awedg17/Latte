@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PageId } from './types/finance';
+import { AuthProvider, useAuth } from './store/AuthContext';
 import { FinanceProvider } from './store/FinanceContext';
 import { AppShell } from './components/layout/AppShell';
 import { TransactionModal } from './components/transactions/TransactionModal';
@@ -9,11 +10,15 @@ import { WalletPage } from './pages/WalletPage';
 import { BudgetPage } from './pages/BudgetPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AuthPage } from './pages/AuthPage';
 
-function CamelApp() {
+function LatteApp() {
   const [page, setPage] = useState<PageId>('home');
   const [transactionOpen, setTransactionOpen] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' }>({ message: '', type: 'success' });
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' }>({
+    message: '',
+    type: 'success'
+  });
 
   function showToast(message: string, type: 'success' | 'error' | 'info' = 'success') {
     setToast({ message, type });
@@ -21,7 +26,9 @@ function CamelApp() {
 
   useEffect(() => {
     if (!toast.message) return;
+
     const timer = window.setTimeout(() => setToast({ message: '', type: 'success' }), 2600);
+
     return () => window.clearTimeout(timer);
   }, [toast.message]);
 
@@ -41,10 +48,37 @@ function CamelApp() {
   );
 }
 
-export default function App() {
+function AppGate() {
+  const { session, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card">
+          <div className="auth-heading">
+            <p className="eyebrow">Latte</p>
+            <h2>Preparing your space...</h2>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!session) {
+    return <AuthPage />;
+  }
+
   return (
     <FinanceProvider>
-      <CamelApp />
+      <LatteApp />
     </FinanceProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppGate />
+    </AuthProvider>
   );
 }

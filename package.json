@@ -1,5 +1,5 @@
 {
-  "name": "camel-finance",
+  "name": "latte-finance",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.106.2",
     "@vitejs/plugin-react": "latest",
     "react": "latest",
     "react-dom": "latest",

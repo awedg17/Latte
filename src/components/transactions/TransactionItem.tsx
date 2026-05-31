@@ -2,7 +2,7 @@ import type { Account, Transaction } from '../../types/finance';
 import { getCategoryIcon, getCategoryLabel } from '../../constants/categories';
 import { formatShortDate } from '../../utils/date';
 import { formatMoney } from '../../utils/currency';
-import { ADJUSTMENT_CATEGORY } from '../../utils/finance';
+import { isAdjustmentTransaction } from '../../utils/finance';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -12,12 +12,19 @@ interface TransactionItemProps {
   onDelete?: (id: string) => void;
 }
 
+function getAdjustmentNote(note?: string) {
+  if (!note) return undefined;
+  if (note === 'Penyesuaian saldo akun bertambah') return 'Balance increased';
+  if (note === 'Penyesuaian saldo akun berkurang') return 'Balance decreased';
+  return note;
+}
+
 export function TransactionItem({ transaction, accounts, privacy, onEdit, onDelete }: TransactionItemProps) {
   const account = accounts.find((item) => item.id === transaction.accountId);
   const fromAccount = accounts.find((item) => item.id === transaction.fromAccountId);
   const toAccount = accounts.find((item) => item.id === transaction.toAccountId);
 
-  const isAdjustment = transaction.category === ADJUSTMENT_CATEGORY;
+  const isAdjustment = isAdjustmentTransaction(transaction);
 
   const amountClass = isAdjustment
     ? 'amount-neutral'
@@ -35,7 +42,7 @@ export function TransactionItem({ transaction, accounts, privacy, onEdit, onDele
         : '';
 
   const title = isAdjustment
-    ? 'Penyesuaian Saldo'
+    ? 'Balance Adjustment'
     : getCategoryLabel(transaction.category);
 
   const icon = isAdjustment
@@ -43,10 +50,12 @@ export function TransactionItem({ transaction, accounts, privacy, onEdit, onDele
     : getCategoryIcon(transaction.category);
 
   const subtitle = isAdjustment
-    ? `${account?.name || 'Akun hilang'} · ${formatShortDate(transaction.date)}`
+    ? `${account?.name || 'Missing account'} · ${formatShortDate(transaction.date)}`
     : transaction.type === 'transfer'
       ? `${fromAccount?.name || '?'} → ${toAccount?.name || '?'}${transaction.fee ? ` · fee ${formatMoney(transaction.fee, privacy)}` : ''}`
-      : `${account?.name || 'Akun hilang'} · ${formatShortDate(transaction.date)}`;
+      : `${account?.name || 'Missing account'} · ${formatShortDate(transaction.date)}`;
+
+  const note = getAdjustmentNote(transaction.note);
 
   return (
     <article className="transaction-item">
@@ -64,20 +73,20 @@ export function TransactionItem({ transaction, accounts, privacy, onEdit, onDele
 
         <p>{subtitle}</p>
 
-        {transaction.note ? (
-          <p className="transaction-note">“{transaction.note}”</p>
+        {note ? (
+          <p className="transaction-note">“{note}”</p>
         ) : null}
       </div>
 
       <div className="item-actions">
         {onEdit && !isAdjustment ? (
-          <button className="icon-button" type="button" onClick={() => onEdit(transaction)} aria-label="Edit transaksi">
+          <button className="icon-button" type="button" onClick={() => onEdit(transaction)} aria-label="Edit transaction">
             ✎
           </button>
         ) : null}
 
         {onDelete ? (
-          <button className="icon-button transaction-delete" type="button" onClick={() => onDelete(transaction.id)} aria-label="Hapus transaksi">
+          <button className="icon-button transaction-delete" type="button" onClick={() => onDelete(transaction.id)} aria-label="Delete transaction">
             ×
           </button>
         ) : null}

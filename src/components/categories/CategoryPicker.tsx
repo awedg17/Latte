@@ -17,13 +17,16 @@ export function CategoryPicker({ open, title, groups, selected, onSelect, onClos
 
   const flatItems = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const activeItems = groups.find((group) => group.id === activeGroup)?.items || flatItems;
+
   const items = query.trim()
     ? flatItems.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()))
     : activeItems;
 
   function choose(item: CategoryItem | string) {
     const value = typeof item === 'string' ? item.trim() : item.id;
+
     if (!value) return;
+
     onSelect(value);
     setQuery('');
     setCustomCategory('');
@@ -37,15 +40,18 @@ export function CategoryPicker({ open, title, groups, selected, onSelect, onClos
       <div className="category-picker">
         <div className="category-picker-header">
           <div>
-            <p className="eyebrow">Kategori</p>
+            <p className="eyebrow">Category</p>
             <h2>{title}</h2>
           </div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Tutup kategori">×</button>
+
+          <button className="icon-button" type="button" onClick={onClose} aria-label="Close category picker">
+            ×
+          </button>
         </div>
 
         <input
           value={query}
-          placeholder="Cari kategori..."
+          placeholder="Search category..."
           onChange={(event) => setQuery(event.target.value)}
         />
 
@@ -79,13 +85,14 @@ export function CategoryPicker({ open, title, groups, selected, onSelect, onClos
 
         <div className="custom-category-box">
           <label className="field-label">
-            Tambah kategori custom
+            Add custom category
             <div className="inline-input-row">
               <input
                 value={customCategory}
-                placeholder="Contoh: Kopi kampus"
+                placeholder="Example: campus coffee"
                 onChange={(event) => setCustomCategory(event.target.value)}
               />
+
               <button className="secondary-button" type="button" onClick={() => choose(customCategory)}>
                 Add
               </button>

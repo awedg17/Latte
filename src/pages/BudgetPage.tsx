@@ -3,7 +3,6 @@ import type { FormEvent } from 'react';
 import type { BudgetPeriod, BudgetStatus } from '../types/finance';
 import { useFinance } from '../store/FinanceContext';
 import { getAllocatedBudgetTotal, getBudgetRemainingToAllocate, getBudgetStatuses } from '../utils/finance';
-import { getPeriodLabel } from '../utils/date';
 import { cleanAmountInput, formatInputAmount, formatMoney, parseAmount } from '../utils/currency';
 import { BudgetCard } from '../components/budget/BudgetCard';
 import { BudgetModal } from '../components/budget/BudgetModal';
@@ -13,12 +12,25 @@ interface BudgetPageProps {
   onToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
+function getEnglishPeriodLabel(period: BudgetPeriod) {
+  if (period === 'weekly') return 'weekly';
+  if (period === 'yearly') return 'yearly';
+  return 'monthly';
+}
+
+function getEnglishPeriodButtonLabel(period: BudgetPeriod) {
+  if (period === 'weekly') return 'Weekly';
+  if (period === 'yearly') return 'Yearly';
+  return 'Monthly';
+}
+
 export function BudgetPage({ onToast }: BudgetPageProps) {
   const { state, deleteBudget, setBudgetPlan } = useFinance();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<BudgetStatus | null>(null);
   const [totalLimit, setTotalLimit] = useState('');
   const [period, setPeriod] = useState<BudgetPeriod>(state.budgetPlan.period);
+
   const budgets = getBudgetStatuses(state);
   const allocated = getAllocatedBudgetTotal(state);
   const remaining = getBudgetRemainingToAllocate(state);
@@ -31,15 +43,16 @@ export function BudgetPage({ onToast }: BudgetPageProps) {
 
   function handlePlanSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const parsed = parseAmount(totalLimit);
     const result = setBudgetPlan(parsed, period);
 
     if (!result.ok) {
-      onToast(result.message || 'Total budget gagal disimpan.', 'error');
+      onToast(result.message || 'Failed to save total budget.', 'error');
       return;
     }
 
-    onToast(`Total budget ${getPeriodLabel(period)} disimpan.`, 'success');
+    onToast(`Total ${getEnglishPeriodLabel(period)} budget saved.`, 'success');
   }
 
   function openNewBudget() {
@@ -63,7 +76,7 @@ export function BudgetPage({ onToast }: BudgetPageProps) {
         <div className="section-header">
           <div>
             <p className="eyebrow">Budget</p>
-            <h1>Atur total dulu, baru pecah per kategori</h1>
+            <h1>Set your total first, then split it by category</h1>
           </div>
         </div>
 
@@ -75,14 +88,14 @@ export function BudgetPage({ onToast }: BudgetPageProps) {
               <input
                 value={formatInputAmount(totalLimit)}
                 inputMode="decimal"
-                placeholder="Contoh: 3,500,000"
+                placeholder="Example: 3,500,000"
                 onChange={(event) => setTotalLimit(cleanAmountInput(event.target.value))}
               />
             </div>
           </label>
 
           <label className="field-label">
-            Rentang waktu
+            Time range
             <div className="period-choice">
               {(['weekly', 'monthly', 'yearly'] as BudgetPeriod[]).map((item) => (
                 <button
@@ -91,30 +104,32 @@ export function BudgetPage({ onToast }: BudgetPageProps) {
                   className={period === item ? 'active' : ''}
                   onClick={() => setPeriod(item)}
                 >
-                  {item === 'weekly' ? 'Mingguan' : item === 'monthly' ? 'Bulanan' : 'Tahunan'}
+                  {getEnglishPeriodButtonLabel(item)}
                 </button>
               ))}
             </div>
           </label>
 
-          <button className="primary-button" type="submit">Simpan Total</button>
+          <button className="primary-button" type="submit">Save Total</button>
         </form>
 
         <div className="budget-plan-summary">
           <div>
             <span>Total budget</span>
-            <strong>{state.budgetPlan.limit > 0 ? formatMoney(state.budgetPlan.limit, state.settings.privacy) : 'Belum diset'}</strong>
-            <small>{getPeriodLabel(state.budgetPlan.period)}</small>
+            <strong>{state.budgetPlan.limit > 0 ? formatMoney(state.budgetPlan.limit, state.settings.privacy) : 'Not set yet'}</strong>
+            <small>{getEnglishPeriodLabel(state.budgetPlan.period)}</small>
           </div>
+
           <div>
-            <span>Sudah dialokasikan</span>
+            <span>Allocated</span>
             <strong>{formatMoney(allocated, state.settings.privacy)}</strong>
-            <small>{allocatedPercent}% dari total</small>
+            <small>{allocatedPercent}% of total</small>
           </div>
+
           <div>
-            <span>Sisa untuk kategori</span>
+            <span>Remaining for categories</span>
             <strong>{formatMoney(remaining, state.settings.privacy)}</strong>
-            <small>{remaining === 0 && state.budgetPlan.limit > 0 ? 'alokasi penuh' : 'masih bisa dibagi'}</small>
+            <small>{remaining === 0 && state.budgetPlan.limit > 0 ? 'fully allocated' : 'still available'}</small>
           </div>
         </div>
       </section>
@@ -122,13 +137,20 @@ export function BudgetPage({ onToast }: BudgetPageProps) {
       <section className="panel wide-panel">
         <div className="section-header">
           <div>
-            <p className="eyebrow">Kategori</p>
-            <h1>Budget per kategori</h1>
+            <p className="eyebrow">Categories</p>
+            <h1>Budget by category</h1>
           </div>
+
           <button className="primary-button" type="button" onClick={openNewBudget}>+ Budget</button>
         </div>
+
         {budgets.length === 0 ? (
-          <EmptyState icon="◎" title="Budget kategori belum diset" description="Set total budget dulu, lalu pecah ke kategori yang mau dikontrol." action={<button className="primary-button" type="button" onClick={openNewBudget}>Set Budget</button>} />
+          <EmptyState
+            icon="◎"
+            title="No category budget yet"
+            description="Set your total budget first, then split it into categories you want to control."
+            action={<button className="primary-button" type="button" onClick={openNewBudget}>Set Budget</button>}
+          />
         ) : (
           <div className="budget-list">
             {budgets.map((budget) => (
@@ -139,13 +161,14 @@ export function BudgetPage({ onToast }: BudgetPageProps) {
                 onEdit={openEditBudget}
                 onDelete={(id) => {
                   deleteBudget(id);
-                  onToast('Budget dihapus.', 'info');
+                  onToast('Budget deleted.', 'info');
                 }}
               />
             ))}
           </div>
         )}
       </section>
+
       <BudgetModal open={modalOpen} budget={editingBudget} onClose={closeModal} onDone={onToast} />
     </div>
   );

@@ -88,8 +88,8 @@ function financeReducer(state: AppState, action: FinanceAction): AppState {
         date: new Date().toISOString(),
         note:
           balanceDelta > 0
-            ? 'Penyesuaian saldo akun bertambah'
-            : 'Penyesuaian saldo akun berkurang',
+            ? 'Balance increased'
+            : 'Balance decreased',
         createdAt: new Date().toISOString()
       };
 
@@ -196,7 +196,7 @@ function financeReducer(state: AppState, action: FinanceAction): AppState {
 
 function validateBudgetLimit(state: AppState, limit: number, budgetIdToIgnore?: string) {
   if (!Number.isFinite(state.budgetPlan.limit) || state.budgetPlan.limit <= 0) {
-    return { ok: false, message: 'Set total budget dulu sebelum tambah kategori.' };
+    return { ok: false, message: 'Set a total budget before adding category limits.' };
   }
 
   const allocatedWithoutCurrent = state.budgets
@@ -207,7 +207,7 @@ function validateBudgetLimit(state: AppState, limit: number, budgetIdToIgnore?: 
 
   if (nextTotal > state.budgetPlan.limit) {
     const over = nextTotal - state.budgetPlan.limit;
-    return { ok: false, message: `Budget kategori melebihi batas ${formatMoney(over)}.` };
+    return { ok: false, message: `Category budget exceeds the limit by ${formatMoney(over)}.` };
   }
 
   return { ok: true };
@@ -230,14 +230,14 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       addAccount: (name, balance) => dispatch({ type: 'ADD_ACCOUNT', payload: { name, balance } }),
       updateAccount: (accountId, name, balance) => {
         const cleanName = name.trim();
-        if (!cleanName) return { ok: false, message: 'Nama akun wajib diisi.' };
-        if (!Number.isFinite(balance)) return { ok: false, message: 'Saldo akun belum valid.' };
+        if (!cleanName) return { ok: false, message: 'Account name is required.' };
+        if (!Number.isFinite(balance)) return { ok: false, message: 'Account balance is not valid yet.' };
         dispatch({ type: 'UPDATE_ACCOUNT', payload: { accountId, name: cleanName, balance } });
         return { ok: true };
       },
       deleteAccount: (accountId) => {
         if (accountHasTransactions(state, accountId)) {
-          return { ok: false, message: 'Akun masih punya riwayat transaksi. Hapus transaksi terkait dulu.' };
+          return { ok: false, message: 'This account still has transaction history. Delete related transactions first.' };
         }
         dispatch({ type: 'DELETE_ACCOUNT', payload: { accountId } });
         return { ok: true };
@@ -247,7 +247,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'ADD_TRANSACTION', payload: input });
           return { ok: true };
         } catch (error) {
-          return { ok: false, message: error instanceof Error ? error.message : 'Transaksi gagal disimpan.' };
+          return { ok: false, message: error instanceof Error ? error.message : 'Failed to save transaction.' };
         }
       },
       updateTransaction: (transactionId, input) => {
@@ -255,20 +255,20 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'UPDATE_TRANSACTION', payload: { transactionId, input } });
           return { ok: true };
         } catch (error) {
-          return { ok: false, message: error instanceof Error ? error.message : 'Transaksi gagal diedit.' };
+          return { ok: false, message: error instanceof Error ? error.message : 'Failed to update transaction.' };
         }
       },
       deleteTransaction: (transactionId) => dispatch({ type: 'DELETE_TRANSACTION', payload: { transactionId } }),
       setBudgetPlan: (limit, period) => {
         if (!Number.isFinite(limit) || limit <= 0) {
-          return { ok: false, message: 'Total budget belum valid.' };
+          return { ok: false, message: 'Total budget is not valid yet.' };
         }
 
         const allocated = getAllocatedBudgetTotal(state);
         if (allocated > limit) {
           return {
             ok: false,
-            message: `Total kategori sudah ${formatMoney(allocated)}. Naikkan total budget atau kurangi kategori dulu.`
+            message: `Category allocations already total ${formatMoney(allocated)}. Increase the total budget or reduce category limits first.`
           };
         }
 
@@ -285,7 +285,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       },
       updateBudget: (budgetId, category, limit) => {
         const duplicate = state.budgets.find((budget) => budget.id !== budgetId && budget.category === category);
-        if (duplicate) return { ok: false, message: 'Kategori ini sudah punya budget. Pilih kategori lain.' };
+        if (duplicate) return { ok: false, message: 'This category already has a budget. Choose another category.' };
 
         const validation = validateBudgetLimit(state, limit, budgetId);
         if (!validation.ok) return validation;
