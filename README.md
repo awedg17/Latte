@@ -1,4 +1,4 @@
-# Camel Finance
+# Latte Finance
 
 Full React + TypeScript finance tracker dengan struktur rapi.
 
